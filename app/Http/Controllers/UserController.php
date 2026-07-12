@@ -23,12 +23,12 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request): RedirectResponse
     {
-        User::create([
+        $user = User::create([
             ...$request->validated(),
             'role' => Role::Agent,
         ]);
 
-        return back();
+        return back()->with('success', "{$user->name} was added as an agent.");
     }
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
@@ -41,16 +41,18 @@ class UserController extends Controller
 
         $user->update($data);
 
-        return back();
+        return back()->with('success', "{$user->name} was updated.");
     }
 
     public function destroy(User $user): RedirectResponse
     {
         abort_if($user->role === Role::Admin, 403, 'Admin users cannot be deleted');
 
+        $name = $user->name;
+
         $user->assignedTickets()->update(['assigned_to_id' => null]);
         $user->delete();
 
-        return back();
+        return back()->with('success', "{$name} was deleted.");
     }
 }

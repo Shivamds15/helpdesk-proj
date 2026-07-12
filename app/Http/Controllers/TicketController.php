@@ -75,7 +75,7 @@ class TicketController extends Controller
     {
         $ticket->update($request->validated());
 
-        return back();
+        return back()->with('success', 'Ticket updated.');
     }
 
     public function storeReply(StoreTicketReplyRequest $request, Ticket $ticket): RedirectResponse
@@ -94,7 +94,7 @@ class TicketController extends Controller
 
         Mail::to($ticket->sender_email)->queue(new TicketReplyMail($ticket, $body));
 
-        return back();
+        return back()->with('success', 'Reply sent.');
     }
 
     public function summarize(Ticket $ticket): JsonResponse

@@ -169,10 +169,11 @@ function EditUserDialog({ user }: { user: ManagedUser }) {
 }
 
 function DeleteUserButton({ user }: { user: ManagedUser }) {
+    const [open, setOpen] = useState(false);
     const { delete: destroy, processing } = useForm();
 
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon">
                     <Trash2 className="h-4 w-4 text-destructive" />
@@ -189,7 +190,12 @@ function DeleteUserButton({ user }: { user: ManagedUser }) {
                     <DialogClose asChild>
                         <Button variant="secondary">Cancel</Button>
                     </DialogClose>
-                    <Button variant="destructive" disabled={processing} onClick={() => destroy(`/users/${user.id}`)}>
+                    <Button
+                        variant="destructive"
+                        disabled={processing}
+                        onClick={() => destroy(`/users/${user.id}`, { onSuccess: () => setOpen(false) })}
+                    >
+                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Delete
                     </Button>
                 </DialogFooter>
