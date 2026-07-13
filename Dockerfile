@@ -21,8 +21,8 @@ RUN composer install --no-dev --no-scripts --no-autoloader --optimize-autoloader
 FROM php:8.2-cli-bookworm AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpq-dev libzip-dev libonig-dev unzip \
-    && docker-php-ext-install pdo_pgsql pgsql mbstring zip \
+        libpq-dev libzip-dev libonig-dev libicu-dev unzip \
+    && docker-php-ext-install pdo_pgsql pgsql mbstring zip intl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
