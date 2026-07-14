@@ -26,7 +26,7 @@ class TicketController extends Controller
             'status' => ['sometimes', 'string'],
             'category' => ['sometimes', 'string'],
             'search' => ['sometimes', 'string'],
-            'sort_by' => ['sometimes', 'in:created_at,subject,status'],
+            'sort_by' => ['sometimes', 'in:created_at,subject,status,category,sender_name'],
             'sort_order' => ['sometimes', 'in:asc,desc'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);

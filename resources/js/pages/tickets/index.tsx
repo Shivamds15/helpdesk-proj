@@ -1,12 +1,15 @@
+import { PaginationNav } from '@/components/pagination-nav';
+import { SortableTableHead } from '@/components/sortable-table-head';
 import TicketStatusBadge from '@/components/ticket-status-badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type Paginated, type TicketCategory, type TicketListItem, type TicketStatus, ticketCategories, ticketCategoryLabel } from '@/types/tickets';
 import { Head, Link, router } from '@inertiajs/react';
+import { Search, Ticket as TicketIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -34,22 +37,38 @@ export default function TicketsIndex({ tickets, filters }: TicketsIndexProps) {
         updateQuery({ ...filters, search: value || undefined });
     }, 300);
 
+    function handleSort(column: string) {
+        const sortOrder = filters.sort_by === column && filters.sort_order === 'asc' ? 'desc' : 'asc';
+        updateQuery({ ...filters, sort_by: column, sort_order: sortOrder });
+    }
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Tickets" />
-            <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-                <h1 className="text-2xl font-semibold tracking-tight">Tickets</h1>
+            <div className="flex h-full flex-1 flex-col gap-5 rounded-xl p-4">
+                <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <TicketIcon className="h-5 w-5" />
+                    </div>
+                    <div>
+                        <h1 className="text-2xl font-semibold tracking-tight">Tickets</h1>
+                        <p className="text-sm text-muted-foreground">{tickets.total} total tickets</p>
+                    </div>
+                </div>
 
                 <div className="flex flex-wrap gap-3">
-                    <Input
-                        placeholder="Search by subject or sender..."
-                        className="max-w-xs"
-                        value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value);
-                            debouncedSearch(e.target.value);
-                        }}
-                    />
+                    <div className="relative max-w-xs flex-1">
+                        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            placeholder="Search by subject or sender..."
+                            className="pl-9"
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                debouncedSearch(e.target.value);
+                            }}
+                        />
+                    </div>
 
                     <Select
                         value={filters.status ?? 'all'}
@@ -84,16 +103,36 @@ export default function TicketsIndex({ tickets, filters }: TicketsIndexProps) {
                     </Select>
                 </div>
 
-                <Card>
+                <Card className="overflow-hidden py-0 shadow-sm">
                     <CardContent className="p-0">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Subject</TableHead>
-                                    <TableHead>Sender</TableHead>
-                                    <TableHead>Category</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>Created</TableHead>
+                                    <SortableTableHead column="subject" sortBy={filters.sort_by} sortOrder={filters.sort_order} onSort={handleSort}>
+                                        Subject
+                                    </SortableTableHead>
+                                    <SortableTableHead
+                                        column="sender_name"
+                                        sortBy={filters.sort_by}
+                                        sortOrder={filters.sort_order}
+                                        onSort={handleSort}
+                                    >
+                                        Sender
+                                    </SortableTableHead>
+                                    <SortableTableHead column="category" sortBy={filters.sort_by} sortOrder={filters.sort_order} onSort={handleSort}>
+                                        Category
+                                    </SortableTableHead>
+                                    <SortableTableHead column="status" sortBy={filters.sort_by} sortOrder={filters.sort_order} onSort={handleSort}>
+                                        Status
+                                    </SortableTableHead>
+                                    <SortableTableHead
+                                        column="created_at"
+                                        sortBy={filters.sort_by}
+                                        sortOrder={filters.sort_order}
+                                        onSort={handleSort}
+                                    >
+                                        Created
+                                    </SortableTableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -125,21 +164,7 @@ export default function TicketsIndex({ tickets, filters }: TicketsIndexProps) {
                     </CardContent>
                 </Card>
 
-                {tickets.last_page > 1 && (
-                    <div className="flex justify-center gap-2">
-                        {tickets.links.map((link, index) => (
-                            <button
-                                key={index}
-                                disabled={!link.url}
-                                onClick={() => link.url && router.visit(link.url, { preserveState: true })}
-                                className={`rounded-md px-3 py-1 text-sm ${
-                                    link.active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-                                } ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`}
-                                dangerouslySetInnerHTML={{ __html: link.label }}
-                            />
-                        ))}
-                    </div>
-                )}
+                <PaginationNav links={tickets.links} lastPage={tickets.last_page} />
             </div>
         </AppLayout>
     );

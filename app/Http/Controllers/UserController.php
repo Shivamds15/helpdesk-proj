@@ -7,17 +7,39 @@ use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class UserController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $validated = $request->validate([
+            'search' => ['sometimes', 'string'],
+            'sort_by' => ['sometimes', 'in:name,email,role,created_at'],
+            'sort_order' => ['sometimes', 'in:asc,desc'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
+
+        $sortBy = $validated['sort_by'] ?? 'created_at';
+        $sortOrder = $validated['sort_order'] ?? 'desc';
+
+        $users = User::query()
+            ->where('is_ai_agent', false)
+            ->when($validated['search'] ?? null, function ($query, $search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'ilike', "%{$search}%")
+                        ->orWhere('email', 'ilike', "%{$search}%");
+                });
+            })
+            ->orderBy($sortBy, $sortOrder)
+            ->paginate(20, ['id', 'name', 'email', 'role', 'created_at'])
+            ->withQueryString();
+
         return Inertia::render('users/index', [
-            'users' => User::where('is_ai_agent', false)
-                ->orderBy('created_at')
-                ->get(['id', 'name', 'email', 'role', 'created_at']),
+            'users' => $users,
+            'filters' => $validated,
         ]);
     }
 

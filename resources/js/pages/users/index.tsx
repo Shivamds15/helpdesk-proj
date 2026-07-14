@@ -1,16 +1,20 @@
 import InputError from '@/components/input-error';
+import { PaginationNav } from '@/components/pagination-nav';
+import { SortableTableHead } from '@/components/sortable-table-head';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type Role } from '@/types';
-import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { type Paginated } from '@/types/tickets';
+import { Head, router, useForm } from '@inertiajs/react';
+import { LoaderCircle, Pencil, Plus, Search, Trash2, Users as UsersIcon } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
+import { useDebouncedCallback } from 'use-debounce';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Users', href: '/users' }];
 
@@ -23,7 +27,16 @@ interface ManagedUser {
 }
 
 interface UsersIndexProps {
-    users: ManagedUser[];
+    users: Paginated<ManagedUser>;
+    filters: {
+        search?: string;
+        sort_by?: string;
+        sort_order?: string;
+    };
+}
+
+function updateQuery(params: Record<string, string | undefined>) {
+    router.get('/users', params, { preserveState: true, replace: true });
 }
 
 function CreateUserDialog() {
@@ -204,30 +217,82 @@ function DeleteUserButton({ user }: { user: ManagedUser }) {
     );
 }
 
-export default function UsersIndex({ users }: UsersIndexProps) {
+export default function UsersIndex({ users, filters }: UsersIndexProps) {
+    const [search, setSearch] = useState(filters.search ?? '');
+
+    const debouncedSearch = useDebouncedCallback((value: string) => {
+        updateQuery({ ...filters, search: value || undefined });
+    }, 300);
+
+    function handleSort(column: string) {
+        const sortOrder = filters.sort_by === column && filters.sort_order === 'asc' ? 'desc' : 'asc';
+        updateQuery({ ...filters, sort_by: column, sort_order: sortOrder });
+    }
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Users" />
-            <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
+            <div className="flex h-full flex-1 flex-col gap-5 rounded-xl p-4">
                 <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+                    <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <UsersIcon className="h-5 w-5" />
+                        </div>
+                        <div>
+                            <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+                            <p className="text-sm text-muted-foreground">{users.total} total users</p>
+                        </div>
+                    </div>
                     <CreateUserDialog />
                 </div>
 
-                <Card>
+                <div className="relative max-w-xs">
+                    <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        placeholder="Search by name or email..."
+                        className="pl-9"
+                        value={search}
+                        onChange={(e) => {
+                            setSearch(e.target.value);
+                            debouncedSearch(e.target.value);
+                        }}
+                    />
+                </div>
+
+                <Card className="overflow-hidden py-0 shadow-sm">
                     <CardContent className="p-0">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Name</TableHead>
-                                    <TableHead>Email</TableHead>
-                                    <TableHead>Role</TableHead>
-                                    <TableHead>Joined</TableHead>
-                                    <TableHead className="w-24" />
+                                    <SortableTableHead column="name" sortBy={filters.sort_by} sortOrder={filters.sort_order} onSort={handleSort}>
+                                        Name
+                                    </SortableTableHead>
+                                    <SortableTableHead column="email" sortBy={filters.sort_by} sortOrder={filters.sort_order} onSort={handleSort}>
+                                        Email
+                                    </SortableTableHead>
+                                    <SortableTableHead column="role" sortBy={filters.sort_by} sortOrder={filters.sort_order} onSort={handleSort}>
+                                        Role
+                                    </SortableTableHead>
+                                    <SortableTableHead
+                                        column="created_at"
+                                        sortBy={filters.sort_by}
+                                        sortOrder={filters.sort_order}
+                                        onSort={handleSort}
+                                    >
+                                        Joined
+                                    </SortableTableHead>
+                                    <th className="w-24" />
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {users.map((user) => (
+                                {users.data.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="text-center text-muted-foreground">
+                                            No users found.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                                {users.data.map((user) => (
                                     <TableRow key={user.id}>
                                         <TableCell className="font-medium">{user.name}</TableCell>
                                         <TableCell>{user.email}</TableCell>
@@ -247,6 +312,8 @@ export default function UsersIndex({ users }: UsersIndexProps) {
                         </Table>
                     </CardContent>
                 </Card>
+
+                <PaginationNav links={users.links} lastPage={users.last_page} />
             </div>
         </AppLayout>
     );
